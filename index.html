@@ -2,22 +2,17 @@
 <html lang="de">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>IBIX Finanzierungsrechner</title>
     
+    <!-- OWASP: Content Security Policy (CSP) & Clickjacking Schutz -->
+    <!-- Striktes Regelwerk: Keine externen Verbindungen (außer Tailwind/FontAwesome) erlaubt. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src 'self' https://cdnjs.cloudflare.com data:; img-src 'self' data: blob: https://ibixdeutschland.de; frame-ancestors 'self';">
+
     <script src="https://cdn.tailwindcss.com"></script>
     
     <!-- PURE jsPDF Library -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    
-    <!-- EmailJS Library -->
-    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
-    <script type="text/javascript">
-        (function() {
-            // HIER DEINEN EMAILJS PUBLIC KEY EINTRAGEN
-            emailjs.init("DEIN_EMAILJS_PUBLIC_KEY");
-        })();
-    </script>
     
     <!-- Fonts: Helvetica als Standard -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -55,8 +50,18 @@
     </script>
 
     <style>
-        body { font-family: 'Helvetica', Arial, sans-serif; background-color: #F3F5F7; color: #1F2937; overflow-x: hidden; }
+        /* iOS / Cross-Browser Basis-Resets */
+        html { -webkit-text-size-adjust: 100%; }
+        body { font-family: 'Helvetica', Arial, sans-serif; background-color: #F3F5F7; color: #1F2937; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
         h1, h2, h3, h4, .font-heading { font-family: 'Helvetica', Arial, sans-serif; }
+
+        /* Globale Formular-Resets für iOS */
+        input, select, textarea, button {
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            outline: none;
+        }
 
         /* Navigation Style */
         .nav-item {
@@ -124,6 +129,11 @@
             color: #111827;
             font-size: 20px;
             padding: 4px 0;
+            line-height: normal;
+        }
+        select.calc-input, select.form-input {
+            padding-right: 30px;
+            text-overflow: ellipsis;
         }
         
         /* HIDE INPUT SPINNERS (Arrows) */
@@ -154,9 +164,11 @@
             border-radius: 2px;
             padding: 12px 16px;
             font-weight: 500;
+            font-size: 16px; /* WICHTIG: Verhindert iOS Zoom */
             color: #111827;
             outline: none;
             transition: all 0.2s;
+            line-height: normal;
         }
         .form-input:focus {
             border-color: #A81010;
@@ -166,6 +178,7 @@
         /* Container Height Transition */
         #content-container {
             transition: height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            will-change: height;
         }
 
         /* Helper for Step Transitions within Calculator */
@@ -195,12 +208,12 @@
     <!-- HEADER -->
     <header class="bg-black sticky top-0 z-50 border-b-2 border-ibix-red transition-all duration-300 shadow-md">
         <div class="max-w-[1400px] mx-auto px-6 md:px-8 py-4 flex items-center justify-between">
-            <a href="https://ibixdeutschland.de/" target="_blank" class="flex items-center group shrink-0 bg-white p-2 rounded-sm transition-transform hover:scale-105">
+            <a href="https://ibixdeutschland.de/" target="_blank" rel="noopener noreferrer" class="flex items-center group shrink-0 bg-white p-2 rounded-sm transition-transform hover:scale-105">
                 <img src="ibix_logo.png" alt="IBIX Logo" class="h-8 md:h-10 lg:h-12 object-contain group-hover:opacity-80 transition-opacity">
             </a>
             <div class="flex items-center gap-6">
                 <!-- Button Eckig: rounded-sm -->
-                <a href="https://ibixdeutschland.de/kontakt/" target="_blank" class="bg-ibix-red text-white px-6 py-3 rounded-sm text-sm font-bold tracking-wide hover:bg-ibix-redHover transition-colors shadow-md whitespace-nowrap">
+                <a href="https://ibixdeutschland.de/kontakt/" target="_blank" rel="noopener noreferrer" class="bg-ibix-red text-white px-6 py-3 rounded-sm text-sm font-bold tracking-wide hover:bg-ibix-redHover transition-colors shadow-md whitespace-nowrap">
                     Kontakt
                 </a>
             </div>
@@ -239,7 +252,7 @@
                     
                     <!-- STEP 1: CALCULATION -->
                     <div id="calc-step-1" class="flex flex-col lg:flex-row h-full active-step w-full transition-opacity duration-300">
-                        <div class="w-full lg:w-7/12 p-8 md:p-10 lg:p-12 flex flex-col justify-start">
+                        <div class="w-full lg:w-7/12 p-6 sm:p-8 md:p-10 lg:p-12 flex flex-col justify-start">
                             <div class="flex items-center justify-between mb-8 lg:mb-10 h-10">
                                 <h2 class="text-3xl md:text-4xl font-black text-ibix-dark font-heading tracking-tight m-0">Finanzierungsrechner</h2>
                             </div>
@@ -249,7 +262,7 @@
                                     <label class="calc-label">Anschaffungspreis (Netto)</label>
                                     <div class="calc-input-wrapper h-14">
                                         <span class="text-gray-400 font-bold mr-4 text-xl">€</span>
-                                        <input type="text" id="price" class="calc-input h-full" placeholder="0,00" inputmode="decimal" oninput="formatPriceInput(this)">
+                                        <input type="text" id="price" class="calc-input h-full" placeholder="0,00" inputmode="decimal" maxlength="15" oninput="formatPriceInput(this)">
                                     </div>
                                 </div>
 
@@ -303,8 +316,8 @@
                         </div>
 
                         <!-- RIGHT: Result Step 1 -->
-                        <div class="w-full lg:w-5/12 bg-ibix-red p-8 md:p-10 lg:p-12 text-white flex flex-col justify-start relative overflow-hidden">
-                            <!-- Abstract Background Shapes matching IBIX CI (Diese bleiben rund, da es visuelle Lichter sind) -->
+                        <div class="w-full lg:w-5/12 bg-ibix-red p-6 sm:p-8 md:p-10 lg:p-12 text-white flex flex-col justify-start relative overflow-hidden">
+                            <!-- Abstract Background Shapes matching IBIX CI -->
                             <div class="absolute top-0 right-0 w-96 h-96 bg-ibix-dark opacity-20 rounded-full blur-[80px] transform translate-x-1/2 -translate-y-1/2"></div>
                             <div class="absolute bottom-0 left-0 w-64 h-64 bg-white opacity-10 rounded-full blur-[60px]"></div>
                             
@@ -312,7 +325,7 @@
                                 <!-- Heading Line -->
                                 <div class="flex items-center mb-8 lg:mb-10 h-10">
                                     <!-- Badge Eckig: rounded-sm -->
-                                    <div class="inline-block px-4 py-1.5 rounded-sm border border-white/40 bg-white/10 text-[10px] font-bold tracking-widest text-white m-0">
+                                    <div class="inline-block px-4 py-1.5 rounded-sm border border-white/40 bg-white/10 text-[10px] font-bold tracking-widest text-white m-0 uppercase">
                                         Unverbindliches Angebot
                                     </div>
                                 </div>
@@ -340,7 +353,7 @@
                                 </div>
 
                                 <div class="mt-auto self-end pt-8">
-                                    <!-- Arrow Button Eckig: rounded-sm anstatt rounded-full -->
+                                    <!-- Arrow Button Eckig: rounded-sm -->
                                     <button onclick="goToStep(2)" id="btn-next" class="w-14 h-14 bg-ibix-dark text-white rounded-sm flex items-center justify-center text-xl hover:bg-white hover:text-ibix-dark transition-all shadow-lg hover:shadow-glow hover:scale-110 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:bg-ibix-dark disabled:hover:text-white" disabled>
                                         <i class="fa-solid fa-arrow-right"></i>
                                     </button>
@@ -351,17 +364,23 @@
 
                     <!-- STEP 2: CONTACT FORM -->
                     <div id="calc-step-2" class="hidden-step flex-col lg:flex-row h-full w-full transition-opacity duration-300">
-                        <div class="w-full lg:w-7/12 p-8 md:p-10 lg:p-12 flex flex-col justify-start">
+                        <div class="w-full lg:w-7/12 p-6 sm:p-8 md:p-10 lg:p-12 flex flex-col justify-start">
                             <div class="flex items-center mb-6 lg:mb-8 h-10">
                                 <h2 class="text-3xl font-black text-ibix-dark font-heading m-0 tracking-tight">Kontaktdaten</h2>
                             </div>
                             <p class="text-gray-500 mb-8 text-sm font-medium">Bitte geben Sie Ihre Daten ein, um das unverbindliche Angebot als PDF zu erhalten.</p>
 
-                            <form class="space-y-4 w-full" id="contact-form" onsubmit="event.preventDefault(); downloadOfferPDF();">
+                            <!-- SICHERHEIT: autocomplete="off" auf Formular-Ebene -->
+                            <form class="space-y-4 w-full" id="contact-form" autocomplete="off" onsubmit="event.preventDefault(); handleFormSubmit();">
+                                
+                                <!-- Honeypot Fields gegen Passwortmanager/Autofill -->
+                                <input type="text" style="display:none" autocomplete="false">
+                                <input type="password" style="display:none" autocomplete="false">
+
                                 <div>
                                     <label class="calc-label">Finanzierungsart</label>
                                     <div class="relative">
-                                        <select id="form-finanzierungsart" class="form-input appearance-none cursor-pointer pr-8" required>
+                                        <select id="form-finanzierungsart" class="form-input appearance-none cursor-pointer pr-8" autocomplete="off" required>
                                             <option value="" disabled selected>Wählen</option>
                                             <option value="Leasing">Leasing</option>
                                             <option value="Mietkauf">Mietkauf</option>
@@ -375,7 +394,7 @@
                                 <div>
                                     <label class="calc-label">Anrede</label>
                                     <div class="relative">
-                                        <select id="form-anrede" class="form-input appearance-none cursor-pointer pr-8" required>
+                                        <select id="form-anrede" class="form-input appearance-none cursor-pointer pr-8" autocomplete="off" required>
                                             <option value="" disabled selected>Wählen</option>
                                             <option value="Frau">Frau</option>
                                             <option value="Herr">Herr</option>
@@ -389,33 +408,40 @@
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div>
                                         <label class="calc-label">Vorname</label>
-                                        <input type="text" id="form-vorname" class="form-input" required>
+                                        <!-- SICHERHEIT: maxlength gegen Buffer-Overflow -->
+                                        <input type="text" id="form-vorname" class="form-input" maxlength="50" autocomplete="off" required>
                                     </div>
                                     <div>
                                         <label class="calc-label">Nachname</label>
-                                        <input type="text" id="form-nachname" class="form-input" required>
+                                        <input type="text" id="form-nachname" class="form-input" maxlength="50" autocomplete="off" required>
                                     </div>
                                 </div>
 
                                 <div>
                                     <label class="calc-label">Firmenname</label>
-                                    <input type="text" id="form-firma" class="form-input" required>
+                                    <input type="text" id="form-firma" class="form-input" maxlength="100" autocomplete="off" required>
                                 </div>
 
                                 <div>
                                     <label class="calc-label">Adresse & Hausnummer</label>
-                                    <input type="text" id="form-strasse" class="form-input" required>
+                                    <input type="text" id="form-strasse" class="form-input" maxlength="150" autocomplete="off" required>
                                 </div>
 
                                 <div class="grid grid-cols-3 gap-4">
                                     <div class="col-span-1">
                                         <label class="calc-label">Postleitzahl</label>
-                                        <input type="text" id="form-plz" class="form-input" required>
+                                        <input type="text" id="form-plz" class="form-input" maxlength="10" autocomplete="off" required>
                                     </div>
                                     <div class="col-span-2">
                                         <label class="calc-label">Ort</label>
-                                        <input type="text" id="form-ort" class="form-input" required>
+                                        <input type="text" id="form-ort" class="form-input" maxlength="100" autocomplete="off" required>
                                     </div>
+                                </div>
+
+                                <!-- NEU: Rate Limit Message (30s Sperre) -->
+                                <div id="rate-limit-msg" class="hidden mt-4 p-4 rounded-sm bg-yellow-50 border border-yellow-200 text-yellow-700 text-sm font-bold flex items-center gap-3 transition-opacity duration-300">
+                                    <i class="fa-solid fa-clock"></i>
+                                    <span>Bitte warten Sie einen Moment (30s), bevor Sie ein weiteres Angebot generieren.</span>
                                 </div>
 
                                 <div class="pt-4">
@@ -429,7 +455,7 @@
                         </div>
 
                         <!-- RIGHT: Summary Step 2 -->
-                        <div class="w-full lg:w-5/12 bg-ibix-red p-8 md:p-10 lg:p-12 text-white flex flex-col justify-start relative overflow-hidden">
+                        <div class="w-full lg:w-5/12 bg-ibix-red p-6 sm:p-8 md:p-10 lg:p-12 text-white flex flex-col justify-start relative overflow-hidden">
                             <div class="absolute top-0 right-0 w-96 h-96 bg-ibix-dark opacity-20 rounded-full blur-[80px] transform translate-x-1/2 -translate-y-1/2"></div>
                             <div class="absolute bottom-0 left-0 w-64 h-64 bg-white opacity-10 rounded-full blur-[60px]"></div>
                             
@@ -467,7 +493,7 @@
                                 </div>
 
                                 <div class="mt-10">
-                                    <button onclick="goToStep(1)" class="text-white/80 hover:text-white text-sm font-bold flex items-center gap-2 transition-colors tracking-wider">
+                                    <button onclick="goToStep(1)" class="text-white/80 hover:text-white text-sm font-bold flex items-center gap-2 transition-colors tracking-wider uppercase">
                                         <i class="fa-solid fa-arrow-left"></i> Zurück
                                     </button>
                                 </div>
@@ -479,9 +505,9 @@
             </div>
 
             <!-- VIEW 2: BENEFITS -->
-            <div id="view-why" class="view-content absolute inset-x-0 top-0 w-full opacity-0 pointer-events-none transition-all duration-300">
+            <div id="view-why" class="view-content absolute inset-x-0 top-0 w-full opacity-0 pointer-events-none transition-all duration-300" style="display: none;">
                 <!-- Container Eckig: rounded-sm -->
-                <div class="bg-white rounded-sm shadow-card p-8 md:p-16 lg:p-24 border border-gray-100 flex flex-col justify-center">
+                <div class="bg-white rounded-sm shadow-card p-6 sm:p-8 md:p-16 lg:p-24 border border-gray-100 flex flex-col justify-center">
                     <div class="text-center mb-16">
                         <h2 class="text-3xl md:text-4xl font-black text-ibix-red mb-4 font-heading">Warum Finanzierung?</h2>
                         <p class="text-gray-500 text-lg font-medium">Intelligentes Wachstum für Ihre Oberflächentechnik.</p>
@@ -524,7 +550,7 @@
             
             <!-- Column 1: Logo & Info -->
             <div class="flex flex-col gap-6 md:col-span-1">
-                <a href="https://ibixdeutschland.de/" target="_blank" class="inline-block bg-white p-3 rounded-sm w-max transition-transform hover:scale-105">
+                <a href="https://ibixdeutschland.de/" target="_blank" rel="noopener noreferrer" class="inline-block bg-white p-3 rounded-sm w-max transition-transform hover:scale-105">
                     <img src="ibix_logo.png" alt="IBIX Logo" class="h-10 object-contain">
                 </a>
                 <p class="text-gray-400 text-sm leading-relaxed">
@@ -552,13 +578,13 @@
             <!-- Column 3: Quick Links -->
             <div class="flex flex-col gap-4 text-sm">
                 <h4 class="text-white font-bold text-lg mb-2 tracking-wide uppercase">Quick Links</h4>
-                <a href="https://ibixdeutschland.de/" target="_blank" class="text-gray-400 hover:text-ibix-red transition-colors flex items-center gap-2">
+                <a href="https://ibixdeutschland.de/" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-ibix-red transition-colors flex items-center gap-2">
                     <i class="fa-solid fa-angle-right text-xs"></i> Startseite
                 </a>
-                <a href="https://ibixdeutschland.de/produkte/" target="_blank" class="text-gray-400 hover:text-ibix-red transition-colors flex items-center gap-2">
+                <a href="https://ibixdeutschland.de/produkte/" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-ibix-red transition-colors flex items-center gap-2">
                     <i class="fa-solid fa-angle-right text-xs"></i> Produkte
                 </a>
-                <a href="https://ibixdeutschland.de/kontakt/" target="_blank" class="text-gray-400 hover:text-ibix-red transition-colors flex items-center gap-2">
+                <a href="https://ibixdeutschland.de/kontakt/" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-ibix-red transition-colors flex items-center gap-2">
                     <i class="fa-solid fa-angle-right text-xs"></i> Kontakt
                 </a>
             </div>
@@ -566,13 +592,13 @@
             <!-- Column 4: Rechtliches -->
             <div class="flex flex-col gap-4 text-sm">
                 <h4 class="text-white font-bold text-lg mb-2 tracking-wide uppercase">Rechtliches</h4>
-                <a href="https://ibixdeutschland.de/impressum/" target="_blank" class="text-gray-400 hover:text-ibix-red transition-colors flex items-center gap-2">
+                <a href="https://ibixdeutschland.de/impressum/" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-ibix-red transition-colors flex items-center gap-2">
                     <i class="fa-solid fa-angle-right text-xs"></i> Impressum
                 </a>
-                <a href="https://ibixdeutschland.de/datenschutz/" target="_blank" class="text-gray-400 hover:text-ibix-red transition-colors flex items-center gap-2">
+                <a href="https://ibixdeutschland.de/datenschutz/" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-ibix-red transition-colors flex items-center gap-2">
                     <i class="fa-solid fa-angle-right text-xs"></i> Datenschutzerklärung
                 </a>
-                <a href="https://ibixdeutschland.de/agb/" target="_blank" class="text-gray-400 hover:text-ibix-red transition-colors flex items-center gap-2">
+                <a href="https://ibixdeutschland.de/agb/" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-ibix-red transition-colors flex items-center gap-2">
                     <i class="fa-solid fa-angle-right text-xs"></i> AGB
                 </a>
             </div>
@@ -588,13 +614,53 @@
     <!-- LOGIC -->
     <script>
         const factors = {
-            "15": { "36": 2.78, "48": 2.15, "54": 1.94, "60": null },
-            "10": { "36": 2.90, "48": 2.25, "54": 2.03, "60": null },
-            "5":  { "36": null, "48": 2.34, "54": 2.11, "60": 1.92 }
+            "15": { "36": 2.93, "48": 2.27, "54": null, "60": null },
+            "10": { "36": 3.06, "48": 2.36, "54": 2.13, "60": null },
+            "5":  { "36": null, "48": 2.45, "54": 2.21, "60": 2.02 }
         };
+
+        // --- SICHERHEITS-UPDATE: RATENBEGRENZUNG (Client-Side DoS Protection) ---
+        // 30 Sekunden wie gewünscht.
+        const RATE_LIMIT_COOLDOWN_MS = 30000; 
+        const RATE_LIMIT_KEY = 'ibix_last_submission';
+
+        // --- SICHERHEITS-UPDATE: INPUT SANITIZATION (XSS Schutz) ---
+        // Bereinigt die Eingaben für eine sichere PDF-Darstellung
+        function sanitizeInput(str) {
+            if (!str) return '';
+            return str.replace(/[&<>"'/]/g, function (match) {
+                const escapeMap = {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#39;',
+                    '/': '&#x2F;'
+                };
+                return escapeMap[match];
+            }).trim();
+        }
+
+        // --- ROBUSTE HÖHENBERECHNUNG (RESIZEOBSERVER) ---
+        let resizeObserver;
+        function setupResizeObserver() {
+            const container = document.getElementById('content-container');
+            resizeObserver = new ResizeObserver(entries => {
+                for (let entry of entries) {
+                    if (entry.target.style.display !== 'none' && entry.target.style.opacity !== '0') {
+                        container.style.height = entry.target.scrollHeight + 'px';
+                    }
+                }
+            });
+            
+            document.querySelectorAll('.view-content').forEach(view => {
+                resizeObserver.observe(view);
+            });
+        }
 
         window.addEventListener('load', () => {
             switchTab('calculator');
+            setupResizeObserver();
         });
 
         window.addEventListener('resize', () => {
@@ -609,7 +675,9 @@
             const container = document.getElementById('content-container');
             const activeView = document.getElementById('view-' + tabId);
             if(activeView) {
-                container.style.height = activeView.offsetHeight + 'px';
+                requestAnimationFrame(() => {
+                    container.style.height = activeView.scrollHeight + 'px';
+                });
             }
         }
 
@@ -620,17 +688,30 @@
             });
 
             document.querySelectorAll('.view-content').forEach(view => {
-                view.style.opacity = '0';
-                view.style.pointerEvents = 'none';
-                view.style.zIndex = '0';
+                if (view.id !== 'view-' + tabId) {
+                    view.style.opacity = '0';
+                    view.style.pointerEvents = 'none';
+                    view.style.zIndex = '0';
+                    
+                    setTimeout(() => {
+                        if (view.style.opacity === '0') {
+                            view.style.display = 'none';
+                        }
+                    }, 300);
+                }
             });
 
             const activeView = document.getElementById('view-' + tabId);
             if(activeView) {
-                activeView.style.opacity = '1';
-                activeView.style.pointerEvents = 'auto';
-                activeView.style.zIndex = '10';
-                setTimeout(() => adjustContainerHeight(tabId), 10);
+                activeView.style.display = 'block';
+                
+                setTimeout(() => {
+                    activeView.style.opacity = '1';
+                    activeView.style.pointerEvents = 'auto';
+                    activeView.style.zIndex = '10';
+                }, 20);
+                
+                setTimeout(() => adjustContainerHeight(tabId), 40);
             }
         }
 
@@ -661,12 +742,10 @@
             for (let i = 0; i < options.length; i++) {
                 const val = options[i].value;
                 
-                // Standardmäßig erstmal alles einblenden
                 options[i].hidden = false;
                 options[i].disabled = false;
                 options[i].style.display = '';
                 
-                // Logik zum Ausblenden bestimmter Kombinationen
                 if (duration === "60" && (val === "10" || val === "15")) {
                     options[i].hidden = true;
                     options[i].disabled = true;
@@ -675,13 +754,18 @@
                     options[i].hidden = true;
                     options[i].disabled = true;
                     options[i].style.display = 'none'; 
+                } else if (duration === "54" && val === "15") {
+                    options[i].hidden = true;
+                    options[i].disabled = true;
+                    options[i].style.display = 'none'; 
                 }
             }
 
-            // Automatischer Fallback, falls die aktuelle Auswahl ungültig wird
             if (duration === "60" && (residualSelect.value === "10" || residualSelect.value === "15")) {
                 residualSelect.value = "5";
             } else if (duration === "36" && residualSelect.value === "5") {
+                residualSelect.value = "10";
+            } else if (duration === "54" && residualSelect.value === "15") {
                 residualSelect.value = "10";
             }
         }
@@ -707,8 +791,11 @@
                 errorText.innerText = `Diese Kombination (${duration} Monate / ${residual}%) ist aktuell nicht verfügbar.`;
                 errorMsg.classList.remove('hidden');
                 nextBtn.disabled = true;
+                adjustContainerHeight('calculator');
             } else {
                 errorMsg.classList.add('hidden');
+                adjustContainerHeight('calculator');
+                
                 if (price && price > 0) {
                     const rate = price * (factor / 100);
                     resultDisplay.innerText = formatCurrency(rate);
@@ -748,14 +835,22 @@
                 
                 step2.classList.remove('hidden-step');
                 step2.classList.add('active-step', 'flex');
+                
+                setTimeout(() => adjustContainerHeight('calculator'), 50);
+                setTimeout(() => adjustContainerHeight('calculator'), 300);
+                window.scrollTo({ top: document.getElementById('content-container').offsetTop - 100, behavior: 'smooth' });
+                
             } else {
                 step2.classList.remove('active-step', 'flex');
                 step2.classList.add('hidden-step');
 
                 step1.classList.remove('hidden-step');
                 step1.classList.add('active-step', 'flex');
+                
+                setTimeout(() => adjustContainerHeight('calculator'), 50);
+                setTimeout(() => adjustContainerHeight('calculator'), 300);
+                window.scrollTo({ top: document.getElementById('content-container').offsetTop - 100, behavior: 'smooth' });
             }
-            setTimeout(() => adjustContainerHeight('calculator'), 50);
         }
 
         function getBase64Logo() {
@@ -795,25 +890,60 @@
                 .catch(() => resolve(null));
         }
 
-        // --- PURE jsPDF GENERATOR & EMAILJS INTEGRATION FÜR IBIX ---
-        async function downloadOfferPDF() {
+        // Steuert den Submit-Prozess, inkl. Sicherheitsprüfung und Sperre (30s)
+        async function handleFormSubmit() {
             const btn = document.getElementById('submit-btn');
+            const rateLimitMsg = document.getElementById('rate-limit-msg');
+            
+            // 1. Rate Limit prüfen (30s Sperre mit Auto-Unlock)
+            const lastSubmit = localStorage.getItem(RATE_LIMIT_KEY);
+            if (lastSubmit) {
+                const timePassed = Date.now() - parseInt(lastSubmit, 10);
+                if (timePassed < RATE_LIMIT_COOLDOWN_MS) {
+                    const timeLeft = RATE_LIMIT_COOLDOWN_MS - timePassed;
+                    
+                    rateLimitMsg.classList.remove('hidden');
+                    btn.disabled = true;
+                    btn.classList.add('opacity-50', 'cursor-not-allowed');
+                    adjustContainerHeight('calculator');
+
+                    setTimeout(() => {
+                        rateLimitMsg.classList.add('hidden');
+                        btn.disabled = false;
+                        btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                        adjustContainerHeight('calculator');
+                    }, timeLeft);
+                    
+                    return;
+                }
+            }
+            rateLimitMsg.classList.add('hidden');
+
             const originalText = btn.innerHTML;
             btn.innerHTML = '<span>Angebot wird erstellt...</span> <i class="fa-solid fa-spinner fa-spin"></i>';
             btn.disabled = true;
 
+            // Timer setzen
+            localStorage.setItem(RATE_LIMIT_KEY, Date.now().toString());
+
+            await downloadOfferPDF(originalText, btn);
+        }
+
+        // --- PURE jsPDF GENERATOR (Komplett Lokal) ---
+        async function downloadOfferPDF(originalText, btn) {
             try {
                 const { jsPDF } = window.jspdf;
                 const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
 
-                const art = document.getElementById('form-finanzierungsart').value;
-                const anrede = document.getElementById('form-anrede').value;
-                const vorname = document.getElementById('form-vorname').value;
-                const nachname = document.getElementById('form-nachname').value;
-                const firma = document.getElementById('form-firma').value;
-                const strasse = document.getElementById('form-strasse').value;
-                const plz = document.getElementById('form-plz').value;
-                const ort = document.getElementById('form-ort').value;
+                // ALLE Eingaben sicher auslesen und reinigen
+                const art = sanitizeInput(document.getElementById('form-finanzierungsart').value);
+                const anrede = sanitizeInput(document.getElementById('form-anrede').value);
+                const vorname = sanitizeInput(document.getElementById('form-vorname').value);
+                const nachname = sanitizeInput(document.getElementById('form-nachname').value);
+                const firma = sanitizeInput(document.getElementById('form-firma').value);
+                const strasse = sanitizeInput(document.getElementById('form-strasse').value);
+                const plz = sanitizeInput(document.getElementById('form-plz').value);
+                const ort = sanitizeInput(document.getElementById('form-ort').value);
 
                 let salutation = anrede === "Frau" ? `Sehr geehrte Frau ${nachname},` :
                                  anrede === "Herr" ? `Sehr geehrter Herr ${nachname},` :
@@ -822,11 +952,11 @@
                 const date = new Date();
                 const datum = ('0' + date.getDate()).slice(-2) + '.' + ('0' + (date.getMonth() + 1)).slice(-2) + '.' + date.getFullYear();
 
-                const preisVal = document.getElementById('summary-price').textContent.replace('€', '').trim();
-                const laufzeitVal = document.getElementById('summary-duration').textContent.replace('Monate', '').trim();
-                const restwertEuroVal = document.getElementById('summary-residual-euro').textContent.replace('€', '').trim();
-                let leasingfaktorVal = document.getElementById('summary-leasing-factor').textContent.trim();
-                const rateVal = document.getElementById('summary-rate').textContent.replace('€', '').trim();
+                const preisVal = sanitizeInput(document.getElementById('summary-price').textContent).replace('€', '').trim();
+                const laufzeitVal = sanitizeInput(document.getElementById('summary-duration').textContent).replace('Monate', '').trim();
+                const restwertEuroVal = sanitizeInput(document.getElementById('summary-residual-euro').textContent).replace('€', '').trim();
+                let leasingfaktorVal = sanitizeInput(document.getElementById('summary-leasing-factor').textContent).trim();
+                const rateVal = sanitizeInput(document.getElementById('summary-rate').textContent).replace('€', '').trim();
 
                 const logo = await getBase64Logo();
                 if (logo && logo.data) {
@@ -898,7 +1028,7 @@
                 doc.text("Mit freundlichen Grüßen,", 20, y);
                 y += 10;
                 doc.setFont("helvetica", "bold");
-                doc.text("IBIX Strahltechnik", 20, y); // Angepasst für IBIX
+                doc.text("IBIX Strahltechnik", 20, y);
 
                 // Fußzeile IBIX spezifisch
                 doc.setDrawColor(150, 150, 150);
@@ -921,30 +1051,8 @@
                 const firmaClean = firma.replace(/[^a-zA-Z0-9]/g, '_');
                 const filename = `IBIX_${art}_${firmaClean}.pdf`;
                 
-                // 1. PDF DOWNLOAD STARTEN
+                // 1. PDF DOWNLOAD STARTEN (und danach nichts weiter in die Cloud schicken!)
                 doc.save(filename);
-
-                // 2. EMAILJS PARAMETER VORBEREITEN
-                const templateParams = {
-                    firma_name: firma,
-                    kontakt_name: `${anrede} ${vorname} ${nachname}`,
-                    adresse: strasse,
-                    plz_ort: `${plz} ${ort}`,
-                    finanzierungsart: art,
-                    anschaffungspreis: preisVal,
-                    laufzeit: laufzeitVal,
-                    rate: rateVal,
-                    leasingfaktor: leasingfaktorVal,
-                    restwert: restwertEuroVal
-                };
-
-                // 3. E-MAIL ABSENDEN
-                try {
-                    await emailjs.send("DEINE_SERVICE_ID", "DEINE_TEMPLATE_ID", templateParams);
-                    console.log("E-Mail Alert erfolgreich versendet.");
-                } catch (emailError) {
-                    console.error("Fehler beim E-Mail Versand:", emailError);
-                }
 
             } catch (error) {
                 console.error("Fehler bei der PDF Generierung:", error);
